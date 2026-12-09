@@ -23,7 +23,7 @@ VoxAgent 是一个涉及多端异构协作（后端控制面、实时语音 AI �
   - `apps/voice-agent`（实时语音对话代理）
   - `apps/dialer-console`（拨号与字幕控制台）
   - `infra/`（容器运行底座配置）
-- **原因**：DDD 强调通用语言（Ubiquitous Language）与业务语义内聚。目录结构首先应表达“系统具备哪些业务能力”，而非“用了什么编程语言”；同时 Monorepo 便于在同一仓库下维护跨端契约（`docs/specs/m1-contracts.md`）。
+- **原因**：DDD 强调通用语言（Ubiquitous Language）与业务语义内聚。目录结构首先应表达“系统具备哪些业务能力”，而非“用了什么编程语言”；同时 Monorepo 便于在同一仓库下统一维护跨端契约（[`docs/specs/contracts.md`](../specs/contracts.md)）。
 
 ### 决策 2：`call-control` 内部采用四层 DDD 架构与依赖倒置
 - **做法**：划分为 `interfaces`、`application`、`domain`、`infrastructure` 四层，`domain` 层不依赖 Spring 与 LiveKit SDK。

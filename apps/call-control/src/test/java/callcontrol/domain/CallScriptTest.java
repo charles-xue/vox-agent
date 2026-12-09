@@ -5,8 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * {@link CallScript} 单元测试，验证默认值填充、数据库存储口径长度校验及可选音色规范化。
+ */
 class CallScriptTest {
 
+    /** 验证系统提示词与开场白在为 null 或空白字符串时各自独立回退到默认值。 */
     @Test
     void fillsMissingAndBlankFieldsIndependently() {
         CallScript defaultScript = new CallScript(null, null);
@@ -19,9 +23,12 @@ class CallScriptTest {
                 .isEqualTo(new CallScript(" 测试话术 ", defaultScript.greeting()));
     }
 
+    /** 验证长度上限与 MySQL 存储口径一致：提示词按 UTF-8 字节数计，开场白按 Unicode 码点数计。 */
     @Test
     void measuresLengthsInTheUnitsUsedByMySql() {
+        // 21845 个中文字符（每个占 3 字节）恰好为 65535 字节
         String maxPrompt = "汉".repeat(21_845);
+        // 500 个 Emoji（每个占 1 个码点、2 个 UTF-16 char）恰好为 500 字符
         String maxGreeting = "👋".repeat(500);
 
         assertThat(new CallScript(maxPrompt, maxGreeting).greeting()).isEqualTo(maxGreeting);
@@ -31,6 +38,7 @@ class CallScriptTest {
                 .withMessageContaining("greeting");
     }
 
+    /** 验证可选音色字段的空白归一化、首尾去空白与 128 字符上限校验。 */
     @Test
     void normalizesAndValidatesOptionalVoice() {
         assertThat(new CallScript(null, null, "   ").voice()).isNull();

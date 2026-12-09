@@ -77,9 +77,13 @@ infrastructure (LiveKit SDK 适配 / MySQL 仓储实现 / Redis 适配)
 
 ## 四、SDD（规范驱动开发）交付与合并检查清单
 
-每次在 `{feature}-dev` 分支启动开发与合并回 `main` 前，依次确认：
+每次在 `{feature}-dev` 分支启动开发与合并回 `main` 前，按 [`doc-guidelines.md`](./doc-guidelines.md) 依次确认：
 
-1. **Spec 先行**：对应的 `docs/specs/issue-x-*.md` 与跨端契约 `docs/specs/m1-contracts.md` 已明确输入输出、异常边界与验收标准。
-2. **忽略文件检查**：确认 `.gitignore` 已覆盖当前模块新增的构建产物（如 Maven/Gradle 的 `target/`、`build/`，Python 的 `.venv/`、`__pycache__/`，前端的 `node_modules/`、`dist/`），且未误提交 `.env` 密钥或 `docs/` 本地文档。
-3. **测试与自验通过**：完成模块单元/集成测试，并逐项勾选对应 Issue Spec 中的验收清单。
-4. **运行说明同步**：在对应 `apps/<module>/README.md`（必要时含根 `README.md` 与 `.env.example`）同步补充本地启动命令与环境变量模板。
+1. **规约与架构就地同步**：
+   - 跨模块接口或消息变更已在 [`docs/specs/contracts.md`](./specs/contracts.md) 先行更新。
+   - 本次涉及模块的业务规则、表结构或状态机已就地更新至对应的 `docs/specs/<module>.md`（涉及架构拓扑变更时同步更新 [`docs/architecture/`](./architecture/)，发生重大架构取舍时追加 [`docs/adr/`](./adr/)）。
+2. **忽略文件与密钥检查**：确认 `.gitignore` 已覆盖新增构建产物（如 `target/`、`.venv/`、`__pycache__/`、`node_modules/`、`dist/`），且未误提交 `.env` 或硬编码真实密钥。
+3. **测试与进度看板核验**：完成模块单元/集成测试，并在 [`docs/milestones.md`](./milestones.md) 更新对应 Issue 的验收状态。
+4. **入口文档与 Agent 护栏同步**：
+   - 在对应 `apps/<module>/README.md`（必要时含根 `README.md` 与 `.env.example`）同步补充本地启动命令与环境变量模板。
+   - 若涉及工程红线、模块拓扑或核心构建/联调命令变更，**同步更新根目录 [`AGENTS.md`](../AGENTS.md) 与 [`docs/agents.md`](./agents.md)**。

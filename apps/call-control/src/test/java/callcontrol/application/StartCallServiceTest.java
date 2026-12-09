@@ -18,12 +18,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
+/**
+ * {@link StartCallService} 单元测试，覆盖正常发起通话流程及各阶段失败时的补偿清理策略。
+ */
 class StartCallServiceTest {
 
     private final MediaRoomPort mediaRooms = mock(MediaRoomPort.class);
     private final CallRecordRepository records = mock(CallRecordRepository.class);
     private final StartCallService service = new StartCallService(mediaRooms, records, new SnowflakeIdGenerator(0));
 
+    /** 验证正常流程严格按照“创建房间 -> 签发令牌 -> 持久化记录”顺序执行，且全程复用同一会话对象。 */
     @Test
     void createsRoomAndTokenBeforeSavingTheSameSession() {
         when(mediaRooms.issueCallerToken(any())).thenReturn(new MediaRoomPort.Connection("jwt", "ws://localhost:7880"));
@@ -42,6 +46,7 @@ class StartCallServiceTest {
         assertThat(result).isEqualTo(new StartCallService.StartedCall(session.roomName(), "jwt", "ws://localhost:7880"));
     }
 
+    /** 验证非法话术在校验阶段即被拒绝，不会触发创建房间或写入数据库等副作用。 */
     @Test
     void rejectsInvalidScriptBeforeCreatingAnySideEffects() {
         assertThatThrownBy(() -> service.start(null, "a".repeat(501)))
@@ -50,6 +55,7 @@ class StartCallServiceTest {
         verifyNoInteractions(mediaRooms, records);
     }
 
+    /** 验证创建房间未确认（如超时）时，直接失败而不签发令牌、不落库，也不尝试删除房间。 */
     @Test
     void skipsPersistenceAndCleanupWhenRoomCreationIsUnconfirmed() {
         MediaRoomPort.Unavailable outage = new MediaRoomPort.Unavailable("Create room timed out");
@@ -62,6 +68,7 @@ class StartCallServiceTest {
         verify(mediaRooms, never()).deleteRoom(any());
     }
 
+    /** 验证房间已创建但令牌签发失败时，立即删除已创建的房间且不写库。 */
     @Test
     void deletesConfirmedRoomIfTokenSigningFails() {
         IllegalStateException failure = new IllegalStateException("Could not sign token");
@@ -75,6 +82,7 @@ class StartCallServiceTest {
         verifyNoInteractions(records);
     }
 
+    /** 验证数据库明确拒绝插入时，立即补偿删除已创建的房间。 */
     @Test
     void deletesConfirmedRoomWhenInsertIsRejected() {
         when(mediaRooms.issueCallerToken(any())).thenReturn(new MediaRoomPort.Connection("jwt", "ws://localhost:7880"));
@@ -88,6 +96,7 @@ class StartCallServiceTest {
         verify(mediaRooms).deleteRoom(created.getValue().roomName());
     }
 
+    /** 验证数据库发生连接中断等结果未知的异常时，保留房间等待自动过期而不主动删除。 */
     @Test
     void leavesRoomToExpireWhenInsertOutcomeIsUnknown() {
         when(mediaRooms.issueCallerToken(any())).thenReturn(new MediaRoomPort.Connection("jwt", "ws://localhost:7880"));
