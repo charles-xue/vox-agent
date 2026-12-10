@@ -1,4 +1,4 @@
-"""Unit tests for LiveKit room metadata parsing and fallback behavior."""
+"""LiveKit 房间元数据解析和默认值回退的单元测试。"""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Room metadata parser and fallback call script definitions."""
+"""解析房间元数据并定义默认话术。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ DEFAULT_GREETING = "您好，我是智能语音助手，请问现在方便通话
 
 @dataclass(frozen=True, slots=True)
 class CallScript:
-    """Resolved call script extracted from LiveKit Room metadata."""
+    """从 LiveKit 房间元数据解析出的通话话术。"""
 
     system_prompt: str = DEFAULT_SYSTEM_PROMPT
     greeting: str = DEFAULT_GREETING
@@ -23,11 +23,11 @@ class CallScript:
 
 
 def parse_room_metadata(raw_metadata: str | None) -> CallScript:
-    """Parse LiveKit room metadata JSON into a ``CallScript``.
+    """将 LiveKit 房间元数据 JSON 解析为 ``CallScript``。
 
-    Falls back to built-in default script values (and logs ``WARNING``) when
-    ``raw_metadata`` is empty, malformed JSON, not a JSON object, or missing
-    valid non-blank ``systemPrompt`` / ``greeting`` strings.
+    当 ``raw_metadata`` 为空、JSON 格式无效、根节点不是对象，或
+    ``systemPrompt``、``greeting`` 缺失或不是有效的非空白字符串时，
+    使用内置默认值并记录 ``WARNING`` 日志。
     """
     if raw_metadata is None or not raw_metadata.strip():
         logger.warning(

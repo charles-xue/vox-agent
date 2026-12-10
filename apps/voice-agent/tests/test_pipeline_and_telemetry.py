@@ -1,4 +1,4 @@
-"""Unit tests for multi-provider pipeline factory, telemetry logging, and worker config."""
+"""测试多供应商语音管道的组装、遥测日志和 Worker 配置。"""
 
 from __future__ import annotations
 
@@ -174,7 +174,7 @@ def test_telemetry_logs_vad_asr_llm_tts_and_e2e(caplog: pytest.LogCaptureFixture
             agents.AgentStateChangedEvent(old_state="thinking", new_state="speaking")
         )
 
-        # Simulate barge-in interruption on a speech handle
+        # 在播报句柄上模拟插话打断。
         callbacks: list[object] = []
         fake_handle = MagicMock()
         fake_handle.id = "speech-barge"

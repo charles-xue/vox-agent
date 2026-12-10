@@ -2,7 +2,7 @@
 
 > **双层同步机制**：本文件是 AI Coding Agent 协作约束的完整参考手册；仓库根目录的 [`../AGENTS.md`](../AGENTS.md) 是由此提炼的高信噪比自动加载摘要版。**任何工程红线、目录结构、核心命令或 SDD 流程变更，必须同时更新根目录 `AGENTS.md` 与本文件。**
 
-在编写代码、创建分支或修改配置前，必须先阅读本文件以及目标限界上下文对应的规约文档。
+编写代码、创建开发分支或修改配置前，必须先阅读本文件和[研发协作规范](./contributing.md)，并按[文档索引](./README.md)查阅对应模块的规约。`docs/` 已纳入版本控制，具体文件以当前 Git 跟踪状态为准。
 
 ---
 
@@ -20,7 +20,7 @@
    - 若需要修改 HTTP 字段、LiveKit Room Metadata 结构或实时字幕协议，**必须先更新 `specs/contracts.md`**，再同步修改关联端代码。
    - **禁止按 Issue 堆叠平行规约副本或跨文档复制粘贴 JSON**：所有 `specs/` 与 `architecture/` 均随迭代就地演进；仅在发生重大且高代价的架构取舍时，在 [`adr/`](./adr/) 追加新记录。
 5. **敏感信息保护**：
-   - 严禁在代码或配置文件中硬编码任何真实密钥；新增配置项必须同步在根目录 [`.env.example`](../.env.example) 提供安全的占位示例。
+   - 真实密钥只保存在本地配置中。新增配置项必须在根目录 [`.env.example`](../.env.example) 提供安全占位值。
    - `/.env` 已在 [`.gitignore`](../.gitignore) 中忽略，切勿强行提交任何真实凭据。
 6. **节点交付同步清单**：
    - 功能交付完成后，同步更新 [`milestones.md`](./milestones.md) 进度看板、根目录 [`Makefile`](../Makefile) / [`README.md`](../README.md) 与对应子模块 `apps/<module>/README.md`。
@@ -30,7 +30,7 @@
 
 ## 2. 本地环境执行与排障提示（Windows + WSL + Docker）
 
-- **宿主运行环境**：Windows（PowerShell 7），基础服务（Redis、MySQL、LiveKit）通过根目录 [`compose.yaml`](../compose.yaml) 运行，支持 `.\start.ps1` 或 `make all` 一键四端联调。
+- **宿主运行环境**：Windows（PowerShell 7），基础服务（Redis、MySQL、LiveKit）通过根目录 [`compose.yaml`](../compose.yaml) 运行。执行 `make all` 可一键四端联调，本地已有 `start.ps1` 时也可执行 `.\start.ps1`。
 - **GNU Make 兼容调用**：若本机 PowerShell 未安装 GNU `make`，可通过 `wsl.exe -d Ubuntu-22.04 -- make dev` 调用（详见根 [`README.md`](../README.md)）。
 - **JDK 17 切换提示**：`apps/call-control` 基于 Java 17 + Spring Boot 3.3。若本机默认 `JAVA_HOME` 指向旧版 JDK（如 1.8），手动运行 `mvn` 前需在当前会话将 `JAVA_HOME` 指向 JDK 17（`Makefile` 已通过 `CALL_CONTROL_JAVA_HOME` 内置处理）。
 - **LiveKit 本地 WebRTC 连通关键配置**：宿主机浏览器与容器内的 LiveKit WebRTC 建连依赖 [`infra/livekit/livekit.yaml`](../infra/livekit/livekit.yaml) 中的 `rtc.node_ip: 127.0.0.1` 与 `rtc.use_external_ip: false`（背景见 [`adr/001-infra-and-ddd-naming.md`](./adr/001-infra-and-ddd-naming.md)），请勿随意改动。

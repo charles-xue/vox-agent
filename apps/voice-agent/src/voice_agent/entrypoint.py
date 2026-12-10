@@ -1,4 +1,4 @@
-"""LiveKit room job entrypoint, metadata script loading, and session startup."""
+"""LiveKit 房间任务入口，负责读取话术并启动会话。"""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from livekit.agents import room_io, vad
 
 from voice_agent.metadata_parser import parse_room_metadata
 from voice_agent.pipeline_factory import create_agent_session, load_vad
+from voice_agent.speech_agent import SpeechAgent
 from voice_agent.telemetry import (
     attach_session_telemetry,
     log_metadata_parsed,
@@ -20,13 +21,13 @@ logger = logging.getLogger(__name__)
 
 
 def prewarm(proc: agents.JobProcess) -> None:
-    """Preload local CPU Silero VAD in worker process to minimize room join latency."""
+    """在 Worker 进程中预加载本地 CPU 版 Silero VAD，缩短入房耗时。"""
     proc.userdata["vad"] = load_vad()
     logger.info("[Prewarm] Silero VAD 模型预热完成")
 
 
 async def entrypoint(ctx: agents.JobContext) -> None:
-    """Connect to room, parse outbound script metadata, start duplex voice session, and greet."""
+    """连接房间并解析外呼话术，启动全双工语音会话并播报开场白。"""
     started_at = time.monotonic()
     is_fake = ctx.is_fake_job()
 
@@ -50,7 +51,7 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     attach_session_telemetry(session, room_name=room_name)
 
     await session.start(
-        agent=agents.Agent(instructions=script.system_prompt),
+        agent=SpeechAgent(instructions=script.system_prompt),
         room=ctx.room,
         room_options=room_io.RoomOptions(
             text_output=room_io.TextOutputOptions(sync_transcription=True),

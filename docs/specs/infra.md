@@ -1,6 +1,6 @@
 # 基础设施与联调底座规约（`infra`）
 
-- **关联目录与入口**：[`../../infra/`](../../infra/)、[`../../compose.yaml`](../../compose.yaml)、[`../../Makefile`](../../Makefile)、[`../../start.ps1`](../../start.ps1)、[`../../.env.example`](../../.env.example)
+- **关联目录与入口**：[`../../infra/`](../../infra/)、[`../../compose.yaml`](../../compose.yaml)、[`../../Makefile`](../../Makefile)、[`../../.env.example`](../../.env.example)
 - **关联架构决策**：[`../adr/001-infra-and-ddd-naming.md`](../adr/001-infra-and-ddd-naming.md)
 
 > **职责边界**：仓库根目录 `infra/` 负责**容器化基础服务与本地多端联调进程编排**；`apps/call-control` 内部的 `infrastructure` 包负责**业务领域端口的技术适配器实现**，二者不可混用。
@@ -24,11 +24,11 @@
 
 ## 二、统一研发与联调命令入口
 
-根目录 `Makefile` 与 `start.ps1`（底层调用 `infra/dev_all.py`）提供一致的本地开发入口，同时兼容本机 PowerShell 与 WSL Ubuntu GNU Make：
+根目录的 `make all` 调用 `infra/dev_all.py` 启动联调。本地保留 `start.ps1` 的开发者也可执行 `.\start.ps1`，该脚本由 Git 忽略。
 
 | 命令入口 | 行为规约 |
 |---|---|
-| `.\start.ps1` / `make all` | 先确保 Docker 基础服务健康就绪，再在单终端并行拉起 `call-control`、`voice-agent`、`dialer-console` 并按彩色前缀聚合日志，`Ctrl+C` 统一退出 |
+| `make all` / 本地 `.\start.ps1` | 先确保 Docker 基础服务健康就绪，再在单终端并行拉起 `call-control`、`voice-agent`、`dialer-console` 并按彩色前缀聚合日志，`Ctrl+C` 统一退出 |
 | `make dev` | 执行 `docker compose up -d --wait`，幂等等待 `redis`、`mysql`、`livekit` 全部 `healthy` |
 | `make call-control` | 依赖 `dev` 就绪后，以 JDK 17 启动 Spring Boot 通话控制服务 |
 | `make voice-agent` | 依赖 `dev` 就绪后，通过 `uv` 启动 Python 实时语音 Worker |

@@ -26,8 +26,10 @@ replay_pid*
 # Local engineering & milestone docs
 # /docs/
 
-# Local development credentials
+# Local development configuration
 /.env
+/start.ps1
+/start.local.json
 
 # call-control build and IDE files
 target/
@@ -43,3 +45,7 @@ __pycache__/
 # dialer-console dependencies and build output
 node_modules/
 dist/
+
+# docs
+/html/
+/docs/html/

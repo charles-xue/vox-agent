@@ -1,4 +1,4 @@
-"""Factory for assembling the VAD + streaming ASR + LLM + streaming TTS pipeline."""
+"""组装 VAD、流式 ASR、LLM 和流式 TTS 管道。"""
 
 from __future__ import annotations
 
@@ -20,11 +20,12 @@ _PRESET_MAP: dict[str, tuple[str, str, str]] = {
     "global": ("deepgram", "openai", "cartesia"),
     "deepgram-openai-cartesia": ("deepgram", "openai", "cartesia"),
 }
+_DEFAULT_MIN_INTERRUPTION_DURATION = 0.2
 
 
 @dataclass(frozen=True, slots=True)
 class PipelineConfig:
-    """Resolved provider and latency settings for a voice session."""
+    """语音会话解析后的供应商和时延配置。"""
 
     stt_provider: str
     llm_provider: str
@@ -34,7 +35,7 @@ class PipelineConfig:
     vad_activation_threshold: float = 0.5
     min_endpointing_delay: float = 0.2
     max_endpointing_delay: float = 0.8
-    min_interruption_duration: float = 0.3
+    min_interruption_duration: float = _DEFAULT_MIN_INTERRUPTION_DURATION
     min_interruption_words: int = 0
 
 
@@ -83,7 +84,7 @@ def _normalize_provider(name: str) -> str:
 
 
 def resolve_pipeline_config(env: Mapping[str, str] | None = None) -> PipelineConfig:
-    """Resolve provider selection and turn-detection parameters from environment."""
+    """从环境变量解析供应商选择和轮次检测参数。"""
     source = env if env is not None else os.environ
     preset_raw = (_env_str(source, "VOICE_AGENT_PROVIDER", "dashscope") or "dashscope").lower()
     if preset_raw not in _PRESET_MAP:
@@ -113,14 +114,14 @@ def resolve_pipeline_config(env: Mapping[str, str] | None = None) -> PipelineCon
         min_endpointing_delay=_env_float(source, "VOICE_AGENT_MIN_ENDPOINTING_DELAY", 0.2),
         max_endpointing_delay=_env_float(source, "VOICE_AGENT_MAX_ENDPOINTING_DELAY", 0.8),
         min_interruption_duration=_env_float(
-            source, "VOICE_AGENT_MIN_INTERRUPTION_DURATION", 0.3
+            source, "VOICE_AGENT_MIN_INTERRUPTION_DURATION", _DEFAULT_MIN_INTERRUPTION_DURATION
         ),
         min_interruption_words=_env_int(source, "VOICE_AGENT_MIN_INTERRUPTION_WORDS", 0),
     )
 
 
 def load_vad(env: Mapping[str, str] | None = None) -> vad.VAD:
-    """Load local CPU Silero VAD tuned for low-latency end-of-utterance detection."""
+    """加载本地 CPU 版 Silero VAD，以低延迟检测句尾。"""
     cfg = resolve_pipeline_config(env)
     return silero.VAD.load(
         min_speech_duration=cfg.vad_min_speech_duration,
@@ -131,7 +132,7 @@ def load_vad(env: Mapping[str, str] | None = None) -> vad.VAD:
 
 
 def build_stt(provider: str, env: Mapping[str, str] | None = None) -> stt.STT:
-    """Instantiate streaming ASR adapter for the selected provider."""
+    """为选定供应商创建流式 ASR 适配器。"""
     source = env if env is not None else os.environ
     normalized = _normalize_provider(provider)
 
@@ -204,7 +205,7 @@ def build_stt(provider: str, env: Mapping[str, str] | None = None) -> stt.STT:
 
 
 def build_llm(provider: str, env: Mapping[str, str] | None = None) -> llm.LLM:
-    """Instantiate streaming LLM adapter for the selected provider."""
+    """为选定供应商创建流式 LLM 适配器。"""
     source = env if env is not None else os.environ
     normalized = _normalize_provider(provider)
     temperature = _env_float(source, "VOICE_AGENT_LLM_TEMPERATURE", 0.6)
@@ -264,7 +265,7 @@ def build_tts(
     *,
     voice_override: str | None = None,
 ) -> tts.TTS:
-    """Instantiate streaming TTS adapter for the selected provider."""
+    """为选定供应商创建流式 TTS 适配器。"""
     source = env if env is not None else os.environ
     normalized = _normalize_provider(provider)
     custom_voice = voice_override.strip() if voice_override and voice_override.strip() else None
@@ -361,7 +362,7 @@ def create_agent_session(
     voice_override: str | None = None,
     env: Mapping[str, str] | None = None,
 ) -> agents.AgentSession:
-    """Create a full-duplex ``AgentSession`` with barge-in enabled."""
+    """创建支持插话打断的全双工 ``AgentSession``。"""
     cfg = resolve_pipeline_config(env)
     resolved_vad = vad_instance if vad_instance is not None else load_vad(env)
     stt_engine = build_stt(cfg.stt_provider, env)
@@ -389,8 +390,10 @@ def create_agent_session(
         },
         "interruption": {
             "enabled": True,
+            "mode": "vad",
             "min_duration": cfg.min_interruption_duration,
             "min_words": cfg.min_interruption_words,
+            "resume_false_interruption": False,
         },
     }
 
@@ -400,4 +403,9 @@ def create_agent_session(
         llm=llm_engine,
         tts=tts_engine,
         turn_handling=turn_handling,
+        # SDK 的流式 Markdown 过滤器会暂缓输出末尾标点，等待后续字符。
+        # 由 SpeechAgent 对每个完整分段执行 Markdown 过滤。
+        tts_text_transforms=["filter_emoji"],
+        # 让 VAD 插话检测从开场白的第一帧就开始生效。
+        aec_warmup_duration=None,
     )

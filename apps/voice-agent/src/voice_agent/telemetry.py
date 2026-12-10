@@ -1,4 +1,4 @@
-"""Structured latency and pipeline stage telemetry logging for voice-agent."""
+"""记录语音代理各管道阶段的结构化时延指标。"""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(slots=True)
 class _SpeechTurnMetrics:
-    """Per-speech-id latency accumulator across EOU, LLM, and TTS."""
+    """按 ``speech_id`` 累计句尾检测（EOU）、LLM 和 TTS 的时延。"""
 
     eou_delay_ms: float | None = None
     transcription_delay_ms: float | None = None
@@ -27,7 +27,7 @@ class _SpeechTurnMetrics:
 
 @dataclass(slots=True)
 class SessionTelemetryTracker:
-    """Tracks turn timestamps and logs structured VAD / ASR / LLM / TTS metrics."""
+    """记录轮次时间戳，并输出 VAD、ASR、LLM 和 TTS 的结构化指标。"""
 
     room_name: str
     _speech_started_at: float | None = None
@@ -241,7 +241,7 @@ class SessionTelemetryTracker:
 
 
 def log_room_joined(room_name: str, job_id: str, connect_ms: float) -> None:
-    """Log room join lifecycle milestone."""
+    """记录加入房间的事件。"""
     logger.info(
         "[Room] 房间加入成功 | room=%s job_id=%s connect_ms=%.1f",
         room_name,
@@ -251,7 +251,7 @@ def log_room_joined(room_name: str, job_id: str, connect_ms: float) -> None:
 
 
 def log_metadata_parsed(room_name: str, script: CallScript) -> None:
-    """Log resolved room metadata script configuration."""
+    """记录从房间元数据解析出的话术配置。"""
     logger.info(
         "[Metadata] Metadata 解析结果 | room=%s used_fallback=%s voice=%r greeting=%r system_prompt=%r",
         room_name,
@@ -267,7 +267,7 @@ def attach_session_telemetry(
     *,
     room_name: str,
 ) -> SessionTelemetryTracker:
-    """Subscribe to ``AgentSession`` events and print structured stage latencies."""
+    """订阅 ``AgentSession`` 事件并输出各阶段的结构化时延。"""
     tracker = SessionTelemetryTracker(room_name=room_name)
     session.on("user_state_changed", tracker.on_user_state_changed)
     session.on("user_input_transcribed", tracker.on_user_input_transcribed)

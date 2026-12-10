@@ -26,11 +26,11 @@ export function receiveTranscripts(room: Room, signal: AbortSignal, update: (seg
         }
       }
     } catch {
-      // An interrupted stream can be replaced by a later update for the same segment.
+      // 同一字幕片段的后续更新可以接替中断的文本流。
       return;
     }
 
-    // Agent streams can mark a segment final in their closing trailer.
+    // Agent 可通过文本流结束时附带的元数据将片段标记为最终结果。
     if (!signal.aborted && text.trim() && reader.info.attributes?.['lk.transcription_final'] === 'true') {
       update({ ...segment, text, final: true });
     }

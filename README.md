@@ -39,13 +39,9 @@ wsl.exe -d Ubuntu-22.04 -- make ps
 
 ### 一键启动（单终端彩色聚合日志）
 
-确保 Docker Desktop 已运行且根目录 `.env` 已填好语音供应商密钥（如 `DASHSCOPE_API_KEY`），在仓库根目录直接执行：
+确保 Docker Desktop 已运行且根目录 `.env` 已填好语音供应商密钥（如 `DASHSCOPE_API_KEY`），在仓库根目录执行 `make all`。如果 GNU Make 安装在 WSL，可执行 `wsl.exe -d Ubuntu-22.04 -- make all`。
 
-```powershell
-.\start.ps1
-```
-
-（若已配置 GNU Make，也可执行 `make all` 或 `wsl.exe -d Ubuntu-22.04 -- make all`。）
+本地已有 `start.ps1` 时，也可执行 `.\start.ps1`。该脚本优先使用项目根目录的 `.venv`，并可通过 `start.local.json` 为当前启动进程设置 `javaHome`、`mavenBin` 和 `mysqlPort`。这两个文件均由 Git 忽略。
 
 该命令会自动拉起并等待 Docker 基础服务（LiveKit / MySQL / Redis）通过健康检查，随后在当前终端并行启动全部三个应用服务，以不同颜色前缀区分日志（青色 `[call-control]`、洋红 `[voice-agent]`、绿色 `[dialer-console]`），按一次 `Ctrl+C` 即可统一停止全部应用进程。
 
@@ -63,6 +59,6 @@ wsl.exe -d Ubuntu-22.04 -- make ps
 `apps/` 下按业务限界上下文（DDD）命名划分服务模块：
 
 - [通话控制服务](apps/call-control/README.md)（`call-control`）管理外呼会话用例、话术配置下发和 Token 签发，按 DDD 四层组织。
-- [实时语音对话代理](apps/voice-agent/README.md)（`voice-agent`）负责房间自动接入与实时语音对话管道。
+- [实时语音对话代理](apps/voice-agent/README.md)（`voice-agent`）负责房间自动接入与实时语音对话。模块指南提供流式断句与插话停播的验证步骤。
 - [拨号与字幕控制台](apps/dialer-console/README.md)（`dialer-console`）提供模拟拨号、通话控制与实时双向字幕界面。
 - [LiveKit 配置](infra/livekit/livekit.yaml) 定义本地实时媒体服务。
