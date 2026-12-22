@@ -70,7 +70,7 @@ sequenceDiagram
         end
         Agent-->>LK: 推送用户侧实时识别字幕 (中间态/最终态)
         LK-->>Console: 按 segment.id 原地刷新用户字幕
-        Agent->>Agent: LLM 流式回复按标点断句 -> 每段独立 TTS 合成并流式输出
+        Agent->>Agent: 流式提交 LLM 回复，默认 CosyVoice 并发接收音频和字词时间戳
         Agent-->>LK: 下行回复音轨 + Agent 实时字幕
         LK-->>Console: 播放回复语音 & 刷新 Agent 字幕
     end
@@ -97,4 +97,4 @@ sequenceDiagram
 
 打断预算从 Silero VAD 首次报告语音跨过插话门槛起算，至 Agent 停止下行输出并取消 LLM 和 TTS，目标为 **50 ms**。LiveKit 直接取消当前 `SpeechHandle` 并清理音频队列。客户端已接收的音频仍受 WebRTC 播放缓冲影响。
 
-`SpeechAgent` 在每个标点分段结束时关闭对应 TTS 流的输入，按顺序转发音频帧。当前段仍在播放时，后续段可以开始合成。TTS 节点沿用同一个 LiveKit 播报生命周期，打断会关闭当前合成流并阻止后续文本提交。业务规则见 [语音代理模块规约](../specs/voice-agent.md)。
+`SpeechAgent` 每次播报只创建一个百炼 CosyVoice 合成任务，发送文本和接收音频并行。块内按标点分段发送，流结束时关闭输入。服务端可能重复或修订字词时间戳，已送出的音频帧与接收任务共享本轮对齐结果，LiveKit 在句末接收定稿。打断时关闭本轮收发任务，按音频出口的播放时长取连续可信前缀。其他引擎继续按标点逐段合成。业务规则见 [语音代理模块规约](../specs/voice-agent.md)。

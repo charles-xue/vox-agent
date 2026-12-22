@@ -11,6 +11,8 @@ from livekit import agents
 from livekit.agents import llm, stt, tts, vad
 from livekit.plugins import aliyun, cartesia, deepgram, openai, silero, volcengine
 
+from voice_agent.cosyvoice import CosyVoiceTTS
+
 logger = logging.getLogger(__name__)
 
 _PRESET_MAP: dict[str, tuple[str, str, str]] = {
@@ -278,7 +280,8 @@ def build_tts(
             or _env_str(source, "VOICE_AGENT_TTS_VOICE", "longanyang")
             or "longanyang"
         )
-        return aliyun.TTS(
+        engine = CosyVoiceTTS if model.startswith("cosyvoice-") else aliyun.TTS
+        return engine(
             api_key=api_key,
             model=model,
             voice=voice,
@@ -403,8 +406,7 @@ def create_agent_session(
         llm=llm_engine,
         tts=tts_engine,
         turn_handling=turn_handling,
-        # SDK 的流式 Markdown 过滤器会暂缓输出末尾标点，等待后续字符。
-        # 由 SpeechAgent 对每个完整分段执行 Markdown 过滤。
+        # SpeechAgent 根据合成方式选择流式或逐段 Markdown 过滤。
         tts_text_transforms=["filter_emoji"],
         # 让 VAD 插话检测从开场白的第一帧就开始生效。
         aec_warmup_duration=None,

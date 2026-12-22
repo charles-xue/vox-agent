@@ -59,6 +59,6 @@ wsl.exe -d Ubuntu-22.04 -- make ps
 `apps/` 下按业务限界上下文（DDD）命名划分服务模块：
 
 - [通话控制服务](apps/call-control/README.md)（`call-control`）管理外呼会话用例、话术配置下发和 Token 签发，按 DDD 四层组织。
-- [实时语音对话代理](apps/voice-agent/README.md)（`voice-agent`）负责房间自动接入与实时语音对话。模块指南提供流式断句、插话停播与上下文回滚的验证步骤。
+- [实时语音对话代理](apps/voice-agent/README.md)（`voice-agent`）负责房间自动接入与实时语音对话。默认百炼 CosyVoice 支持[双向流式合成与字级回滚](apps/voice-agent/README.md#双向流式合成与字级回滚)，模块指南提供断句、插话停播与上下文回滚的验证步骤。
 - [拨号与字幕控制台](apps/dialer-console/README.md)（`dialer-console`）提供模拟拨号、通话控制与实时双向字幕界面。
 - [LiveKit 配置](infra/livekit/livekit.yaml) 定义本地实时媒体服务。

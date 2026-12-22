@@ -32,7 +32,7 @@
 
 ---
 
-> M2–M4 的 Issue 状态和优先级取自 GitHub，模块标签按本仓库的业务模块命名。标为「计划」的开发分支为拟用名称。
+> M2–M4 的 Issue 编号和优先级取自 GitHub，状态记录本仓库的开发与验收进度。标为「计划」的开发分支为拟用名称。
 
 ## Milestone 2: v0.2 - L2 打断回滚与星型多智能体底座（待完成）
 
@@ -40,19 +40,20 @@
 
 ### 开发节点（Issues）
 
-#### ⬜ Issue #7 `[voice-agent]` 实现毫秒级插话打断与流式标点断句
+#### ✅ Issue #7 `[voice-agent]` 实现毫秒级插话打断与流式标点断句
 
-- **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `barge-in-dev` | **状态** 开放（已实现，待浏览器实话验收） | **附加标签** `perf`
+- **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `barge-in-dev` | **状态** 已通过本地验收 | **附加标签** `perf`
 - **关联文档** [`specs/voice-agent.md`](./specs/voice-agent.md)、[`architecture/system-overview.md`](./architecture/system-overview.md)
 - **验收标准** 检测到超过 **200 ms** 的有效插话后，在 **50 ms** 内停止播报并取消当前生成协程。LLM 输出按逗号、句号断句后逐段送入 TTS。[GitHub Issue #7](https://github.com/charles-xue/vox-agent/issues/7)
-- **验证结果** `voice-agent` 的 29 项自动化测试通过。本地 LiveKit 房间使用模拟 VAD 事件和合成音轨联调 4 次，Worker 停播并取消生成均在 **4 ms** 内，RTC 订阅端最后一帧在阈值事件后 **66–87 ms** 收到。浏览器实话端到端时延待测。
+- **验证结果** 2026-12-22 在 `9c65dda` 上通过 29 项自动化测试和浏览器真人通话验收。此前本地 LiveKit 房间使用模拟 VAD 事件和合成音轨联调 4 次，Worker 停播并取消生成均在 **4 ms** 内，RTC 订阅端最后一帧在阈值事件后 **66–87 ms** 收到。真人验收未单独测量浏览器端到端时延。
 
 #### ⬜ Issue #8 `[voice-agent]` 实现打断后的上下文回滚
 
-- **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `context-rollback-dev` | **状态** 开放（已实现，待浏览器实话验收）
+- **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `context-rollback-dev` | **状态** 开放（待浏览器真人通话验收）
 - **关联文档** [`specs/voice-agent.md`](./specs/voice-agent.md)、[`specs/contracts.md`](./specs/contracts.md)
 - **验收标准** 跟踪 TTS 实际播放的字数和时长。打断后，对话历史只保留用户已听到的内容，下一轮以实际播出的部分作为上下文。[GitHub Issue #8](https://github.com/charles-xue/vox-agent/issues/8)
-- **验证结果** `voice-agent` 的 35 项自动化测试通过，覆盖词时间戳对齐、整段回退、零播放时长、开场白、连续打断及正常播完。本地 LiveKit 房间使用合成音频和模拟 VAD 事件联调，打断后会话历史和下一轮 LLM 输入均只包含第一段已播文本。浏览器实话验收待测。
+- **双向合成验收** 默认 CosyVoice 在同一任务内边发文本边收音频，句中打断时按可信字词结束时间保留已播前缀。缺少字词时间时仅保留已播完的句子。
+- **验证结果** `voice-agent` 的 49 项自动化测试通过，覆盖双向收发、标点断句、时间戳修订、金额截断保护、缺失降级、重采样、开场白和连续打断等场景。内存音频出口模拟播放到“您”时，下一轮 LLM 输入只保留“您”。此前本地 LiveKit 房间使用合成音频和模拟 VAD 事件联调，打断后会话历史和下一轮 LLM 输入均只包含第一段已播文本。双向合成的浏览器真人验收待测。
 
 #### ⬜ Issue #9 `[voice-agent]` 构建主子智能体星型 DAG 调度器
 

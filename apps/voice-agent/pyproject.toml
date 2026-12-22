@@ -5,6 +5,7 @@ description = "VoxAgent real-time full-duplex voice agent worker"
 readme = "README.md"
 requires-python = ">=3.11,<3.16"
 dependencies = [
+    "aiohttp>=3.10,<4",
     "livekit-agents[silero,openai,deepgram,cartesia]>=1.9.1,<1.10",
     "livekit-plugins-aliyun>=1.9.1,<1.10",
     "livekit-plugins-volcengine>=1.9.1,<1.10",
