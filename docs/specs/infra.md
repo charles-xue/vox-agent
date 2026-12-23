@@ -3,7 +3,7 @@
 - **关联目录与入口**：[`../../infra/`](../../infra/)、[`../../compose.yaml`](../../compose.yaml)、[`../../Makefile`](../../Makefile)、[`../../.env.example`](../../.env.example)
 - **关联架构决策**：[`../adr/001-infra-and-ddd-naming.md`](../adr/001-infra-and-ddd-naming.md)
 
-> **职责边界**：仓库根目录 `infra/` 负责**容器化基础服务与本地多端联调进程编排**；`apps/call-control` 内部的 `infrastructure` 包负责**业务领域端口的技术适配器实现**，二者不可混用。
+> **职责边界**　仓库根目录 `infra/` 负责容器化基础服务与本地联调进程编排。[通话控制](../architecture/call-control.md)与[语音代理](../architecture/voice-agent.md)各自的 `infrastructure` 包只承载模块内部的技术适配器。供应商协议和音频出口适配归语音代理维护。
 
 ---
 

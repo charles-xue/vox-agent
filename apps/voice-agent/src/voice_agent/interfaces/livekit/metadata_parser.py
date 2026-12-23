@@ -1,25 +1,11 @@
-"""解析房间元数据并定义默认话术。"""
+"""将房间元数据解析为会话话术。"""
 
-from __future__ import annotations
-
-from dataclasses import dataclass
 import json
 import logging
 
+from voice_agent.domain.conversation.call_script import CallScript, DEFAULT_GREETING, DEFAULT_SYSTEM_PROMPT
+
 logger = logging.getLogger(__name__)
-
-DEFAULT_SYSTEM_PROMPT = "你是一名礼貌高效的智能外呼客服，请用简洁自然的口语与用户交流。"
-DEFAULT_GREETING = "您好，我是智能语音助手，请问现在方便通话吗？"
-
-
-@dataclass(frozen=True, slots=True)
-class CallScript:
-    """从 LiveKit 房间元数据解析出的通话话术。"""
-
-    system_prompt: str = DEFAULT_SYSTEM_PROMPT
-    greeting: str = DEFAULT_GREETING
-    voice: str | None = None
-    used_fallback: bool = False
 
 
 def parse_room_metadata(raw_metadata: str | None) -> CallScript:

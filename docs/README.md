@@ -25,15 +25,28 @@ VoxAgent/
     │
     ├── architecture/                    # 【架构设计 · 活文档】全局与核心复杂域架构，随迭代就地演进
     │   ├── system-overview.md           # 系统拓扑、DDD Context Map、端到端时序与 1s 延迟预算
+    │   ├── voice-agent.md               # 语音代理端口、适配器与任务生命周期
     │   └── call-control.md              # 通话控制域 DDD 四层组件拓扑、一致性时序与技术维护要点
     │
     └── adr/                             # 【架构决策记录 · 只追加】仅记录重大且高代价的架构取舍
-        └── 001-infra-and-ddd-naming.md  # ADR-001：DDD 业务模块命名、Monorepo 边界与本地 LiveKit 网络决策
+        ├── 001-infra-and-ddd-naming.md  # ADR-001：DDD 业务模块命名、Monorepo 边界与本地 LiveKit 网络决策
+        └── 002-voice-agent-ports.md     # ADR-002：语音代理分层与端口选择
 ```
 
 ---
 
-## 二、SDD 核心准则速查
+## 二、开发入口
+
+先查[进度看板](./milestones.md)与[协作规范](./contributing.md)，再按[编码前对照表](./doc-guidelines.md#编码前)确认本次变更涉及的文档。跨端行为统一查[共享契约](./specs/contracts.md)和[系统概览](./architecture/system-overview.md)。
+
+| 模块 | 业务规则与验收基线 | 架构与决策 | 运行和验证 |
+|---|---|---|---|
+| 通话控制 | [控制域规约](./specs/call-control.md) | [控制域架构](./architecture/call-control.md) · [ADR-001](./adr/001-infra-and-ddd-naming.md) | [服务指南](../apps/call-control/README.md) |
+| 语音代理 | [语音规约](./specs/voice-agent.md) | [端口与适配器](./architecture/voice-agent.md) · [ADR-002](./adr/002-voice-agent-ports.md) | [Worker 指南](../apps/voice-agent/README.md) |
+| 拨号控制台 | [控制台规约](./specs/dialer-console.md) | [端到端时序](./architecture/system-overview.md#二端到端通话交互时序) | [控制台指南](../apps/dialer-console/README.md) |
+| 联调底座 | [基础设施规约](./specs/infra.md) | [ADR-001](./adr/001-infra-and-ddd-naming.md) | [四端联调](../README.md#四端联调) |
+
+## 三、SDD 核心准则速查
 
 完整撰写格式与迭代流程请阅读 [`doc-guidelines.md`](./doc-guidelines.md)：
 

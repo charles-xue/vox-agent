@@ -11,27 +11,11 @@ from livekit.agents import llm, tts, vad
 from livekit.agents.voice import io
 import pytest
 
-from voice_agent import pipeline_factory
-from voice_agent.speech_agent import SpeechAgent, _speech_segments
-
-
-@pytest.mark.parametrize(
-    ("chunks", "segments"),
-    [
-        (["请", "稍等，正在", "查询。还有", "一项"], ["请稍等，", "正在查询。", "还有一项"]),
-        (["Hi, how", " are you?", " Good!"], ["Hi,", " how are you?", " Good!"]),
-        (["共1,", "200.50元，税率为0.", "05。"], ["共1,200.50元，", "税率为0.05。"]),
-        (["共2.", " 请核对."], ["共2.", " 请核对."]),
-        ([" ，。", " ", "无标点尾段", " "], [" 无标点尾段 "]),
-        ([" ", "，，", ""], []),
-    ],
-)
-async def test_segments_across_chunks(chunks: list[str], segments: list[str]) -> None:
-    async def source() -> AsyncGenerator[str, None]:
-        for chunk in chunks:
-            yield chunk
-
-    assert [segment async for segment in _speech_segments(source())] == segments
+from voice_agent.bootstrap import pipeline, providers
+from voice_agent.bootstrap.synthesis import synthesize, wrap_output
+from voice_agent.domain.speech.playback import SynthesisSegment
+from voice_agent.infrastructure.livekit.audio_output import PLAYBACK_SEGMENT, PlaybackAudioOutput
+from voice_agent.interfaces.livekit.speech_agent import SpeechAgent
 
 
 class _TestVADStream(vad.VADStream):
@@ -166,11 +150,33 @@ class _TestAudioOutput(io.AudioOutput):
         raise AssertionError("Expected cancellation instead of pausing speech")
 
 
+async def test_playback_cannot_advance_beyond_delivered_audio(caplog):
+    sink = _TestAudioOutput()
+    output = PlaybackAudioOutput(sink)
+    events = []
+    output.on("playback_finished", events.append)
+    segment = SynthesisSegment("您，好呀")
+    segment.add_word("您，好", .02)
+    segment.add_word("呀", .04)
+    frame = rtc.AudioFrame.create(24_000, 1, 480)
+    frame.userdata[PLAYBACK_SEGMENT] = segment
+    caplog.set_level("INFO", logger="voice_agent.infrastructure.livekit.audio_output")
+    await output.capture_frame(frame)
+    output.flush()
+    sink.playback_position = .04
+    output.clear_buffer()
+    assert len(events) == 1
+    assert events[0].synchronized_transcript == "您，好"
+    assert "played_ms=40.0" in caplog.text
+    assert "captured_ms=20.0 cutoff_ms=20.0 punctuation_chars=1" in caplog.text
+    assert "您，好" not in caplog.text
+
+
 @pytest.mark.parametrize("streaming", [True, False], ids=["streaming", "non-streaming"])
 async def test_tts_node_synthesizes_all_segments_in_order(streaming: bool) -> None:
     engine = _TestTTS(streaming=streaming)
     session = agents.AgentSession(tts=engine)
-    agent = SpeechAgent(instructions="test")
+    agent = SpeechAgent(instructions="test", synthesize=synthesize, wrap_output=wrap_output)
 
     async def source() -> AsyncGenerator[str, None]:
         yield "请**稍等**，正在"
@@ -216,7 +222,7 @@ async def test_next_reply_sees_only_the_played_text(
     # 验证 TTS 与 LiveKit 音频出口采样率不同的房间路径。
     output = _TestAudioOutput(sample_rate=48_000)
     output.playback_position = playback_position
-    model = pipeline_factory.build_llm("dashscope", {"DASHSCOPE_API_KEY": "test"})
+    model = providers.build_llm("dashscope", {"DASHSCOPE_API_KEY": "test"})
     session = agents.AgentSession(tts=engine, llm=model)
     session.output.audio = output
     reply_contexts: list[llm.ChatContext] = []
@@ -233,9 +239,9 @@ async def test_next_reply_sees_only_the_played_text(
             if isinstance(item, llm.ChatMessage) and item.role == "assistant"
         ]
 
-    caplog.set_level("INFO", logger="voice_agent.playback")
+    caplog.set_level("INFO", logger="voice_agent.infrastructure.livekit.audio_output")
     try:
-        await session.start(agent=TestAgent(instructions="test"))
+        await session.start(agent=TestAgent(instructions="test", synthesize=synthesize, wrap_output=wrap_output))
         first = session.say(text) if greeting else session.generate_reply(user_input="第一轮")
         await asyncio.wait_for(output.flushed.wait(), timeout=2)
         assert engine.segments == ["开头，", "继续说明。", "未播尾段。"]
@@ -281,14 +287,14 @@ async def test_vad_interrupts_current_speech_within_budget(
                 llm_closed_at = time.perf_counter()
 
     # 使用正式的会话工厂和 TTS 节点，模型流由离线替身提供。
-    monkeypatch.setattr(pipeline_factory, "build_stt", lambda *args: None)
-    monkeypatch.setattr(pipeline_factory, "build_tts", lambda *args, **kwargs: engine)
-    session = pipeline_factory.create_agent_session(
+    monkeypatch.setattr(providers, "build_stt", lambda *args: None)
+    monkeypatch.setattr(providers, "build_tts", lambda *args, **kwargs: engine)
+    session = pipeline.create_agent_session(
         vad_instance=detector, env={"DASHSCOPE_API_KEY": "test"}
     )
     session.output.audio = output
     try:
-        await session.start(agent=TestAgent(instructions="test"))
+        await session.start(agent=TestAgent(instructions="test", synthesize=synthesize, wrap_output=wrap_output))
         handle = session.say("首段，", allow_interruptions=True) if greeting else session.generate_reply()
         await asyncio.wait_for(output.received.wait(), timeout=2)
         assert engine.segments == ["首段，"]

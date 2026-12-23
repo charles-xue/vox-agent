@@ -2,59 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import logging
-import math
+import unicodedata
 
 from livekit import rtc
-from livekit.agents import utils
 from livekit.agents.voice import io
+
+from voice_agent.domain.conversation.rollback import confirmed_history
+from voice_agent.domain.speech.playback import SynthesisSegment
 
 logger = logging.getLogger(__name__)
 
 PLAYBACK_SEGMENT = "vox.playback_segment"
-
-
-@dataclass(slots=True)
-class SynthesisSegment:
-    """单次合成的文本及相对于本段音频开头的结束时间。"""
-
-    text: str
-    audio_duration: float = 0.0
-    complete: bool = False
-    _word_ends: list[tuple[float, int]] = field(default_factory=list)
-    _alignment_lost: bool = False
-
-    def add_word(self, word: io.TimedString) -> None:
-        token = word.strip()
-        if not token or self._alignment_lost:
-            return
-        end_time = word.end_time
-        previous_time, previous_index = self._word_ends[-1] if self._word_ends else (0.0, 0)
-        candidate = self.text[previous_index:].lstrip()
-        if (
-            not utils.is_given(end_time)
-            or not math.isfinite(end_time)
-            or end_time <= 0
-            or end_time < previous_time
-            or not candidate.startswith(token)
-        ):
-            self._alignment_lost = True
-            return
-        end_index = len(self.text) - len(candidate) + len(token)
-        self._word_ends.append((end_time, end_index))
-
-    def played_prefix(self, duration: float) -> str:
-        if duration <= 0:
-            return ""
-        # 累加音频帧秒数时允许浮点误差，容差小于一个音频采样周期。
-        duration += 1e-9
-        if self.complete and self.audio_duration <= duration:
-            return self.text
-        for word_end, end_index in reversed(self._word_ends):
-            if word_end <= duration:
-                return self.text[:end_index]
-        return ""
 
 
 class PlaybackAudioOutput(io.AudioOutput):
@@ -100,15 +59,18 @@ class PlaybackAudioOutput(io.AudioOutput):
         synchronized_transcript: str | None = None,
     ) -> None:
         if self._segments:
-            synchronized_transcript = "".join(
-                segment.played_prefix(playback_position - start)
-                for start, segment in self._segments
-            ).strip()
+            position, synchronized_transcript = confirmed_history(
+                self._segments, playback_position, self._captured_duration
+            )
             logger.info(
-                "[Playback] 已确认播报进度 | played_ms=%.1f played_chars=%d interrupted=%s",
+                "[Playback] 已确认播报进度 | played_ms=%.1f played_chars=%d interrupted=%s "
+                "captured_ms=%.1f cutoff_ms=%.1f punctuation_chars=%d",
                 playback_position * 1000,
                 len(synchronized_transcript),
                 interrupted,
+                self._captured_duration * 1000,
+                position * 1000,
+                sum(unicodedata.category(ch).startswith("P") for ch in synchronized_transcript),
             )
         self._segments.clear()
         self._captured_duration = 0.0

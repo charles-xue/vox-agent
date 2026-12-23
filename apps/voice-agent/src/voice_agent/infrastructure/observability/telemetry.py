@@ -9,7 +9,7 @@ import time
 from livekit import agents
 from livekit.agents import llm, metrics
 
-from voice_agent.metadata_parser import CallScript
+from voice_agent.domain.conversation.call_script import CallScript
 
 logger = logging.getLogger(__name__)
 

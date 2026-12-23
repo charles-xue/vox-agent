@@ -50,6 +50,14 @@ domain (聚合根 Call / 值对象 / 状态机 / 领域规则 —— 纯业务�
 infrastructure (LiveKit SDK 适配 / MySQL 仓储实现 / Redis 适配)
 ```
 
+### 3. 语音代理的端口与适配器
+
+在 `apps/voice-agent` 下，业务包位于 `src/voice_agent/`，测试位于与 `src/` 同级的 `tests/`。依赖约束见[模块规约](./specs/voice-agent.md#二模块内部结构)，设计依据见 [ADR-002](./adr/002-voice-agent-ports.md)。
+
+- 业务规则放入 `domain`，用例和所需端口放入 `application`。两层只使用 Python 标准库和允许的内部包。
+- `interfaces` 接收外部输入，`infrastructure` 实现外部操作。通过 `bootstrap` 装配两侧，避免在 Agent 回调中选择供应商。
+- 变更端口时同时检查调用方、适配器和测试替身。[分层测试](../apps/voice-agent/tests/architecture/test_dependencies.py)检查静态依赖，行为与取消路径按[验证基线](./specs/voice-agent.md#四测试与验证基线)回归。
+
 ---
 
 ## 三、Commit Message 规范
@@ -77,13 +85,13 @@ infrastructure (LiveKit SDK 适配 / MySQL 仓储实现 / Redis 适配)
 
 ## 四、SDD（规范驱动开发）交付与合并检查清单
 
-每次在 `{feature}-dev` 分支启动开发与合并回 `main` 前，按 [`doc-guidelines.md`](./doc-guidelines.md) 依次确认：
+编码前按[变更范围对照表](./doc-guidelines.md#编码前)确定要先更新的文档。合并回 `main` 前核对以下事项。
 
 1. **规约与架构就地同步**：
    - 跨模块接口或消息变更已在 [`docs/specs/contracts.md`](./specs/contracts.md) 先行更新。
    - 本次涉及模块的业务规则、表结构或状态机已就地更新至对应的 `docs/specs/<module>.md`（涉及架构拓扑变更时同步更新 [`docs/architecture/`](./architecture/)，发生重大架构取舍时追加 [`docs/adr/`](./adr/)）。
 2. **忽略文件与密钥检查**：确认 `.gitignore` 已覆盖新增构建产物（如 `target/`、`.venv/`、`__pycache__/`、`node_modules/`、`dist/`），且未误提交 `.env` 或硬编码真实密钥。
-3. **测试与进度看板核验**：完成模块单元/集成测试，并在 [`docs/milestones.md`](./milestones.md) 更新对应 Issue 的验收状态。
+3. **测试与进度看板核验**　按模块规约执行测试，在[看板](./milestones.md)区分自动化结果和仍需联调或真人复验的项目。
 4. **入口文档与 Agent 护栏同步**：
    - 在对应 `apps/<module>/README.md`（必要时含根 `README.md` 与 `.env.example`）同步补充本地启动命令与环境变量模板。
    - 若涉及工程红线、模块拓扑或核心构建/联调命令变更，**同步更新根目录 [`AGENTS.md`](../AGENTS.md) 与 [`docs/agents.md`](./agents.md)**。

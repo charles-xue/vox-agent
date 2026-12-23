@@ -49,28 +49,41 @@
 
 #### ⬜ Issue #8 `[voice-agent]` 实现打断后的上下文回滚
 
-- **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `context-rollback-dev` | **状态** 开放（待浏览器真人通话验收）
-- **关联文档** [`specs/voice-agent.md`](./specs/voice-agent.md)、[`specs/contracts.md`](./specs/contracts.md)
+- **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `context-rollback-dev` | **状态** 开放（回滚修复已通过自动化验证，浏览器真人复验延期，保留为待办）
+- **关联文档** [语音规约](./specs/voice-agent.md)、[双向合成与回滚设计](./architecture/voice-agent.md#双向合成的数字读法与原文回滚设计)、[跨端契约](./specs/contracts.md)
 - **验收标准** 跟踪 TTS 实际播放的字数和时长。打断后，对话历史只保留用户已听到的内容，下一轮以实际播出的部分作为上下文。[GitHub Issue #8](https://github.com/charles-xue/vox-agent/issues/8)
 - **双向合成验收** 默认 CosyVoice 在同一任务内边发文本边收音频，句中打断时按可信字词结束时间保留已播前缀。缺少字词时间时仅保留已播完的句子。
-- **验证结果** `voice-agent` 的 49 项自动化测试通过，覆盖双向收发、标点断句、时间戳修订、金额截断保护、缺失降级、重采样、开场白和连续打断等场景。内存音频出口模拟播放到“您”时，下一轮 LLM 输入只保留“您”。此前本地 LiveKit 房间使用合成音频和模拟 VAD 事件联调，打断后会话历史和下一轮 LLM 输入均只包含第一段已播文本。双向合成的浏览器真人验收待测。
+- **自动化基线** `cad2771` 的 49 项测试通过，覆盖双向收发、标点断句、时间戳修订、金额截断保护、缺失降级、重采样、开场白和连续打断等场景。内存音频出口模拟播放到“您”时，下一轮 LLM 输入只保留“您”。此前本地 LiveKit 房间使用合成音频和模拟 VAD 事件联调，打断后会话历史和下一轮 LLM 输入均只包含第一段已播文本。
+- **2026-12-22 真人验收** T01 正常播放、T04 未播信息隔离、T06 连续打断通过。T02 复述多约两个字符（含标点），尚未确认偏差发生在历史写入还是模型复述。T03 已听到预约时间，复述仅到居住地址。T05 金额逐位朗读，金额中途打断的保护效果尚待验证。
+- **数字识别与暂存** 首阶段 74 项自动化测试通过。双向合成模拟验证了普通前缀先发、跨块金额和时间完整提交、超时透传及插话丢弃缓存。
+- **中文读法转换** 第二阶段 104 项自动化测试通过。模拟 WebSocket 已验证发送中文读法，LiveKit 会话搭配内存音频出口验证了开场白四处打断后历史与下一轮模型输入保留原文。
+- **2026-12-23 回滚验证** 第三阶段 134 项自动化测试通过。覆盖原文金额、时间与透传尾数的跨句保护、标点和读法差异、时间戳修订、迟到事件和音频出口上限。模拟对话验证听完“预约时间”后，会话和下一轮模型输入都保留至“预约时间”。浏览器播放偏差和实际音色仍需按[固定话术](../apps/voice-agent/README.md#固定话术复验)复验。
+- **复验条件** 按[语音代理规约](./specs/voice-agent.md#流式数字识别与回滚)验证不同分块下的读法、句中打断后保留的原文、下一轮模型输入和缓冲时延。分别复测 T02、T03、T05，回归其余三项及插话停播时限。
+
+#### ✅ 语音代理内部重构
+
+- **范围** 在 `context-rollback-dev` 现有回滚实现上拆分领域、应用、适配器和启动装配。参见[依赖约束](./specs/voice-agent.md#依赖约束)、[模块架构](./architecture/voice-agent.md)和 [ADR-002](./adr/002-voice-agent-ports.md)。
+- **验收** 保留原有 134 项自动化用例，通过分层依赖检查和无 SDK 的会话、合成测试。沿用现有启动命令、配置及跨端契约。浏览器真人验收单独跟踪在 #8。
+- **2026-12-23 自动化验证** 保留原有 134 项测试，新增 12 项，合计 146 项通过。禁用第三方包后，领域与应用的 13 个模块均可单独导入。Worker 命令行帮助可正常加载。
+
+**规约核对待办**　[语音规约](./specs/voice-agent.md#三核心行为不变量)要求 Metadata 异常告警带 `[Metadata]` 标签。[解析器](../apps/voice-agent/src/voice_agent/interfaces/livekit/metadata_parser.py)已记录警告，但标签仅见于解析结果的 INFO 日志。后续补齐告警标签，并在[解析测试](../apps/voice-agent/tests/interfaces/test_metadata_parser.py)同时校验日志级别与标签。
 
 #### ⬜ Issue #9 `[voice-agent]` 构建主子智能体星型 DAG 调度器
 
 - **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `agent-scheduling-dev`（计划） | **状态** 开放
-- **关联文档** [`specs/voice-agent.md`](./specs/voice-agent.md)、[`architecture/system-overview.md`](./architecture/system-overview.md)
+- **关联文档** [语音规约](./specs/voice-agent.md)、[模块架构](./architecture/voice-agent.md)、[系统概览](./architecture/system-overview.md)
 - **验收标准** 由一个主智能体调度多个子智能体，支持接通、客户说话、定时、定轮和挂断五类触发事件，并能配置子智能体串行或并行执行。[GitHub Issue #9](https://github.com/charles-xue/vox-agent/issues/9)
 
 #### ⬜ Issue #10 `[voice-agent]` 实现子智能体超时截断、KV 缓存与降级
 
 - **模块标签** `mod:voice-agent` | **优先级** `P0-blocker` | **开发分支** `agent-timeout-dev`（计划） | **状态** 开放 | **附加标签** `perf`
-- **关联文档** [`specs/voice-agent.md`](./specs/voice-agent.md)、[`architecture/system-overview.md`](./architecture/system-overview.md)
+- **关联文档** [语音规约](./specs/voice-agent.md)、[模块架构](./architecture/voice-agent.md)、[系统概览](./architecture/system-overview.md)
 - **验收标准** 支持 **300–500 ms** 超时、KV 缓存和 `backupPrompt` 降级。模拟子智能体延迟 **1 秒** 时，主智能体在 **500 ms** 时自动降级回复，耗时任务转入异步旁路。[GitHub Issue #10](https://github.com/charles-xue/vox-agent/issues/10)
 
 #### ⬜ Issue #11 `[voice-agent]` 为耗时工具调用增加异步垫词
 
 - **模块标签** `mod:voice-agent` | **优先级** `P1-normal` | **开发分支** `tool-progress-prompts-dev`（计划） | **状态** 开放
-- **关联文档** [`specs/voice-agent.md`](./specs/voice-agent.md)
+- **关联文档** [语音规约](./specs/voice-agent.md)、[模块架构](./architecture/voice-agent.md)
 - **验收标准** 模拟查单工具耗时超过 **500 ms** 时，先播报简短的查询提示，拿到结果后自然接续。[GitHub Issue #11](https://github.com/charles-xue/vox-agent/issues/11)
 
 ---
