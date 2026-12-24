@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Single-terminal multiplexed launcher for all VoxAgent local services."""
+"""在同一个终端启动 VoxAgent 的本地服务并汇总日志。"""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ _PRINT_LOCK = threading.Lock()
 
 @dataclass(slots=True)
 class ManagedService:
-    """Configuration and runtime handle for a supervised child process."""
+    """受管理子进程的配置和运行句柄。"""
 
     name: str
     color: str
@@ -56,7 +56,7 @@ def _enable_windows_ansi_and_utf8() -> None:
     try:
         kernel32 = ctypes.windll.kernel32
         enable_vt_processing = 0x0004
-        for std_handle_id in (-11, -12):  # STD_OUTPUT_HANDLE, STD_ERROR_HANDLE
+        for std_handle_id in (-11, -12):  # STD_OUTPUT_HANDLE（标准输出）和 STD_ERROR_HANDLE（标准错误）
             handle = kernel32.GetStdHandle(std_handle_id)
             mode = ctypes.c_uint32()
             if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
@@ -336,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
                 svc.cmd,
                 cwd=str(svc.cwd),
                 env=svc.env,
-                stdin=subprocess.PIPE,  # Keep stdin pipe open so Vite dev server stays alive
+                stdin=subprocess.PIPE,  # 保持标准输入管道打开，让 Vite 开发服务器持续运行。
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 **popen_kwargs,  # type: ignore[arg-type]

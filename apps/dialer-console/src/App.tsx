@@ -89,7 +89,7 @@ export function App() {
         window.localStorage.removeItem(VOICE_STORAGE_KEY);
       }
     } catch {
-      // Ignore storage quota or privacy-mode errors.
+      // 忽略超出存储配额或隐私模式导致的错误。
     }
   }, [voice]);
 

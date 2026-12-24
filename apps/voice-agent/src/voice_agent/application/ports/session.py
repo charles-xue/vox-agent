@@ -1,0 +1,9 @@
+"""会话启动所需的外部操作。"""
+
+from typing import Protocol
+
+
+class Session(Protocol):
+    async def start(self) -> None: ...
+    async def wait_for_caller(self) -> None: ...
+    def say(self, text: str, *, allow_interruptions: bool) -> None: ...

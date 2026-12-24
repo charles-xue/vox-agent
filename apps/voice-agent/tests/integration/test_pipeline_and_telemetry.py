@@ -1,4 +1,4 @@
-"""Unit tests for multi-provider pipeline factory, telemetry logging, and worker config."""
+"""测试多供应商语音管道的组装、遥测日志和 Worker 配置。"""
 
 from __future__ import annotations
 
@@ -12,16 +12,14 @@ from livekit.agents import llm, metrics
 from livekit.plugins import aliyun, cartesia, deepgram, openai, volcengine
 import pytest
 
-from voice_agent.entrypoint import entrypoint
-from voice_agent.main import DEFAULT_LIVEKIT_WS_URL, load_environment
-from voice_agent.pipeline_factory import (
-    build_llm,
-    build_stt,
-    build_tts,
-    load_vad,
+from voice_agent.bootstrap.providers import build_llm, build_stt, build_tts, load_vad
+from voice_agent.bootstrap.settings import (
+    DEFAULT_LIVEKIT_WS_URL,
+    load_environment,
     resolve_pipeline_config,
 )
-from voice_agent.telemetry import SessionTelemetryTracker
+from voice_agent.bootstrap.worker import entrypoint
+from voice_agent.infrastructure.observability.telemetry import SessionTelemetryTracker
 
 
 def test_resolve_pipeline_config_presets_and_overrides() -> None:
@@ -174,7 +172,7 @@ def test_telemetry_logs_vad_asr_llm_tts_and_e2e(caplog: pytest.LogCaptureFixture
             agents.AgentStateChangedEvent(old_state="thinking", new_state="speaking")
         )
 
-        # Simulate barge-in interruption on a speech handle
+        # 在播报句柄上模拟插话打断。
         callbacks: list[object] = []
         fake_handle = MagicMock()
         fake_handle.id = "speech-barge"
@@ -240,7 +238,7 @@ async def test_entrypoint_parses_metadata_starts_session_and_greets() -> None:
     fake_ctx.proc = SimpleNamespace(userdata={})
 
     with patch(
-        "voice_agent.entrypoint.create_agent_session", return_value=fake_session
+        "voice_agent.bootstrap.worker.create_agent_session", return_value=fake_session
     ) as mock_create_session:
         await entrypoint(fake_ctx)
 

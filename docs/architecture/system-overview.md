@@ -56,6 +56,7 @@ sequenceDiagram
     Console->>LK: 连接 WebRTC 房间并发布麦克风音轨
     LK->>Agent: 派发房间 Job 通知 Agent Worker
     Agent->>LK: 自动入房，读取 Room Metadata 话术与音色配置
+    Agent->>Agent: 启动会话并等待主叫就绪
     Agent-->>LK: 播报开场问候语（TTS 音频帧 + lk.transcription 字幕）
     LK-->>Console: 播放 Agent 语音 & 渲染 Agent 流式字幕
 
@@ -63,10 +64,14 @@ sequenceDiagram
         User->>Console: 说话（或中途插话打断）
         Console->>LK: 上行 WebRTC 音频流
         LK->>Agent: 订阅用户音轨
-        Agent->>Agent: Silero VAD 检测语音/打断 -> 流式 ASR 转写
+        Agent->>Agent: Silero VAD 检测语音并行送 ASR 转写
+        opt 用户语音跨过插话门槛且当前播报可打断
+            Agent->>Agent: 取消本轮生成并清空待播音频
+            Agent->>Agent: 按播放位置确认原文前缀，由 LiveKit 会话提交历史
+        end
         Agent-->>LK: 推送用户侧实时识别字幕 (中间态/最终态)
         LK-->>Console: 按 segment.id 原地刷新用户字幕
-        Agent->>Agent: LLM 流式生成回复 -> 流式 TTS 合成首包
+        Agent->>Agent: 流式提交 LLM 回复，默认 CosyVoice 并发接收音频和字词时间戳
         Agent-->>LK: 下行回复音轨 + Agent 实时字幕
         LK-->>Console: 播放回复语音 & 刷新 Agent 字幕
     end
@@ -89,4 +94,16 @@ sequenceDiagram
 | **流式 ASR 最终确认** | `~100 - 150 ms` | 边说边转写的 WebSocket 流式 ASR，句尾仅需增量收敛 |
 | **LLM 首 Token 延迟（TTFT）** | `~250 - 350 ms` | 低延迟流式模型（如 `qwen-flash` / `doubao-lite` / `gpt-4o-mini`），按短句流式送入 TTS |
 | **流式 TTS 首包音频合成** | `~150 - 200 ms` | WebSocket 流式 TTS，首包即刻推流无需等待整句生成完毕 |
-| **合计端到端响应延迟** | **`~730 - 1010 ms`** | 由 `voice-agent/telemetry.py` 在终端输出分阶段实测指标 |
+| **合计端到端响应延迟** | **`~730 - 1010 ms`** | 由 [会话遥测](../../apps/voice-agent/src/voice_agent/infrastructure/observability/telemetry.py) 在终端输出分阶段实测指标 |
+
+打断预算从 Silero VAD 首次报告语音跨过插话门槛起算，至 Agent 停止下行输出并取消 LLM 和 TTS，目标为 **50 ms**。LiveKit 直接取消当前 `SpeechHandle` 并清理音频队列。客户端已接收的音频仍受 WebRTC 播放缓冲影响。
+
+Worker 的 `[E2E]` 日志提供两个观测值。`pipeline` 汇总句尾端点、模型首字和合成首帧耗时，`wall-clock` 记录从检测到用户停止说话到 Agent 开始播报的间隔。两者均未测量浏览器扬声器出声时间。端到端听感和停播偏差需在[浏览器联调](../../apps/voice-agent/README.md#插话断句与上下文回滚验证)中核对。
+
+---
+
+## 四、双向合成的数字读法与原文回滚设计
+
+默认 CosyVoice 路径在 Worker 内将原文转换为朗读文本，其他引擎按标点分段。用户插话时，下一轮模型只接收音频出口可确认的原文前缀。控制服务和拨号台继续使用既有[房间与字幕契约](../specs/contracts.md)。
+
+具体读法和确认条件见[语音模块规约](../specs/voice-agent.md#流式数字识别与回滚)。收发任务、时间戳修订和原文映射见[语音代理架构](./voice-agent.md#双向合成的数字读法与原文回滚设计)。

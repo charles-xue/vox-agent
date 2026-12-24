@@ -1,4 +1,4 @@
-"""Unit tests for LiveKit room metadata parsing and fallback behavior."""
+"""LiveKit 房间元数据解析和默认值回退的单元测试。"""
 
 from __future__ import annotations
 
@@ -7,11 +7,8 @@ import logging
 
 import pytest
 
-from voice_agent.metadata_parser import (
-    DEFAULT_GREETING,
-    DEFAULT_SYSTEM_PROMPT,
-    parse_room_metadata,
-)
+from voice_agent.domain.conversation.call_script import DEFAULT_GREETING, DEFAULT_SYSTEM_PROMPT
+from voice_agent.interfaces.livekit.metadata_parser import parse_room_metadata
 
 
 def test_parse_valid_room_metadata(caplog: pytest.LogCaptureFixture) -> None:

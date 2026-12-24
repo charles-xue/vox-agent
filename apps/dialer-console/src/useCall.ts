@@ -79,7 +79,7 @@ export function useCall() {
 
   async function unlockAudio(call: Call) {
     try {
-      // Start both operations in the click handler before the first await.
+      // 在点击事件处理中先启动两项操作，再等待它们完成。
       await Promise.all([call.room.startAudio(), call.audioContext?.resume()]);
       if (active.current === call) setAudioBlocked(!call.room.canPlaybackAudio);
     } catch {
@@ -100,12 +100,12 @@ export function useCall() {
       return;
     }
 
-    // Keep ownership of the audio context so it can be closed even before a room connects.
+    // 保存音频上下文的引用，以便在房间连接前也能关闭它。
     let audioContext: AudioContext | undefined;
     try {
       if (typeof AudioContext === 'function') audioContext = new AudioContext();
     } catch {
-      // Browsers without Web Audio can still play through the attached audio elements.
+      // 缺少 Web Audio 支持时，浏览器仍可通过挂载的音频元素播放。
     }
     const room = new Room(audioContext ? { webAudioMix: { audioContext } } : undefined);
     const call: Call = { room, controller: new AbortController(), audioContext, audioElements: new Map(), joined: false, started: false };
